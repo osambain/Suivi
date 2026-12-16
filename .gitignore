@@ -1,7 +1,2 @@
 node_modules/
-.next/
-out/
-data/
-*.log
 .DS_Store
-.env*
