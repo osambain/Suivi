@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import HistoryChart from '../components/HistoryChart';
 
 const EMPTY_FORM = {
   name: '',
@@ -37,6 +38,7 @@ function formatPercent(value) {
 
 export default function HomePage() {
   const [assets, setAssets] = useState([]);
+  const [history, setHistory] = useState([]);
   const [loaded, setLoaded] = useState(false);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editingId, setEditingId] = useState(null);
@@ -52,8 +54,31 @@ export default function HomePage() {
     setLoaded(true);
   }, []);
 
+  const loadHistory = useCallback(async () => {
+    const res = await fetch('/api/snapshots', { cache: 'no-store' });
+    const data = await res.json();
+    setHistory(data.history || []);
+  }, []);
+
   useEffect(() => {
     loadAssets();
+    loadHistory();
+  }, [loadAssets, loadHistory]);
+
+  useEffect(() => {
+    const syncDaily = async () => {
+      try {
+        const res = await fetch('/api/snapshots', { method: 'POST' });
+        const data = await res.json();
+        setHistory(data.history || []);
+        if ((data.updated || []).length > 0 || (data.errors || []).length > 0) {
+          await loadAssets();
+        }
+      } catch {
+        /* l'instantané quotidien réessaiera à la prochaine ouverture */
+      }
+    };
+    syncDaily();
   }, [loadAssets]);
 
   const totalsByCurrency = useMemo(() => {
@@ -147,6 +172,7 @@ export default function HomePage() {
       const res = await fetch('/api/quotes', { method: 'POST' });
       const data = await res.json();
       setAssets(data.assets || []);
+      setHistory(data.history || []);
       const updatedCount = (data.updated || []).length;
       const errors = data.errors || [];
       setRefreshNote({
@@ -320,6 +346,11 @@ export default function HomePage() {
             {formError && <span className="form-error">{formError}</span>}
           </div>
         </form>
+      </section>
+
+      <section className="card">
+        <h2>Évolution du portefeuille</h2>
+        <HistoryChart history={history} />
       </section>
 
       <section className="card">

@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "update": "node scripts/update-daily.mjs"
   },
   "dependencies": {
     "better-sqlite3": "^11.5.0",
